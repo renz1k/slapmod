@@ -1,0 +1,61 @@
+{
+  "slap": {
+    "subtitle": "subtitles.slapmod.slap",
+    "sounds": [
+      "slapmod:slap_1",
+      "slapmod:slap_2",
+      "slapmod:slap_3",
+      "slapmod:slap_4",
+      "slapmod:slap_5",
+      "slapmod:slap_6"
+    ]
+  },
+  "slap_crit": {
+    "subtitle": "subtitles.slapmod.slap_crit",
+    "sounds": [
+      "slapmod:slap_crit_1",
+      "slapmod:slap_crit_2"
+    ]
+  },
+  "slap_whiff": {
+    "subtitle": "subtitles.slapmod.slap_whiff",
+    "sounds": [
+      "slapmod:whiff_1"
+    ]
+  },
+  "slap_jump": {
+    "subtitle": "subtitles.slapmod.slap_jump",
+    "sounds": [
+      "slapmod:slap_jump_1",
+      "slapmod:slap_jump_2",
+      "slapmod:slap_jump_3"
+    ]
+  },
+  "slap_sprint": {
+    "subtitle": "subtitles.slapmod.slap_sprint",
+    "sounds": [
+      "slapmod:slap_sprint_1",
+      "slapmod:slap_sprint_2",
+      "slapmod:slap_sprint_3"
+    ]
+  },
+  "slap_ultra": {
+    "subtitle": "subtitles.slapmod.slap_ultra",
+    "sounds": [
+      "slapmod:slap_ultra_1",
+      "slapmod:slap_ultra_2"
+    ]
+  },
+  "excalibur_alter": {
+    "subtitle": "subtitles.slapmod.excalibur",
+    "sounds": [
+      "slapmod:excalibur_alter"
+    ]
+  },
+  "slime_alter": {
+    "subtitle": "subtitles.slapmod.slime",
+    "sounds": [
+      "slapmod:slime_alter"
+    ]
+  }
+}

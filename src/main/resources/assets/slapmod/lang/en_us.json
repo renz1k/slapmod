@@ -1,0 +1,20 @@
+{
+  "key.categories.slapmod": "Butt Slap",
+  "key.slapmod.slap": "Slap Butt",
+  "subtitles.slapmod.slap": "Meaty slap",
+  "subtitles.slapmod.slap_crit": "Resounding spank",
+  "subtitles.slapmod.slap_jump": "Heavy jumping slap",
+  "subtitles.slapmod.slap_sprint": "Wide sprinting slap",
+  "subtitles.slapmod.slap_ultra": "LEGENDARY SLOW-MOTION SLAP",
+  "subtitles.slapmod.slap_whiff": "Slap whooshes",
+  "subtitles.slapmod.excalibur": "EXCALIBUR MORGAN",
+  "subtitles.slapmod.slime": "That Time I Got Reincarnated As A Slime",
+  "screen.slapmod.variant.title": "Charged slap variant",
+  "screen.slapmod.variant.excalibur_morgan": "Excalibur Morgan",
+  "screen.slapmod.variant.slime": "That Time I Got Reincarnated As A Slime",
+  "screen.slapmod.variant.hint": "LMB or 1/2 to select · Esc to close",
+  "message.slapmod.cooldown": "Slap cooldown: %ss",
+  "death.attack.slapmod.slap": "%1$s was slapped to death by %2$s",
+  "death.attack.slapmod.slap.player": "%1$s was slapped to death by %2$s",
+  "death.attack.slapmod.slap.item": "%1$s was slapped to death by %2$s"
+}

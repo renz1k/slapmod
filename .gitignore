@@ -1,0 +1,31 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+
+# Files from Forge MDK
+forge*changelog.txt
+
+# generated mapping dump (not redistributable, produced by ForgeGradle)
+build_test_map.txt
+
+# raw source audio (derived .ogg files live in src/main/resources)
+*.mp3

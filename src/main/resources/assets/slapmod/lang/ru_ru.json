@@ -1,0 +1,20 @@
+{
+  "key.categories.slapmod": "Butt Slap (Шлепок)",
+  "key.slapmod.slap": "Шлёпнуть по попе",
+  "subtitles.slapmod.slap": "Звонкий шлепок",
+  "subtitles.slapmod.slap_crit": "Сочный шлепок по попе",
+  "subtitles.slapmod.slap_jump": "Увесистый шлепок с прыжка",
+  "subtitles.slapmod.slap_sprint": "Размашистый шлепок с разбега",
+  "subtitles.slapmod.slap_ultra": "ЛЕГЕНДАРНЫЙ СЛОУ-МО ШЛЕПОК",
+  "subtitles.slapmod.slap_whiff": "Шлепок рассекает воздух",
+  "subtitles.slapmod.excalibur": "EXCALIBUR MORGAN",
+  "subtitles.slapmod.slime": "That Time I Got Reincarnated As A Slime",
+  "screen.slapmod.variant.title": "Выбор заряженного шлепка",
+  "screen.slapmod.variant.excalibur_morgan": "Excalibur Morgan",
+  "screen.slapmod.variant.slime": "That Time I Got Reincarnated As A Slime",
+  "screen.slapmod.variant.hint": "ЛКМ или 1/2 — выбрать · Esc — закрыть",
+  "message.slapmod.cooldown": "Шлёп перезаряжается: %sс",
+  "death.attack.slapmod.slap": "%1$s получил(а) смертельный шлепок по попе от %2$s",
+  "death.attack.slapmod.slap.player": "%1$s получил(а) смертельный шлепок по попе от %2$s",
+  "death.attack.slapmod.slap.item": "%1$s получил(а) смертельный шлепок по попе от %2$s"
+}
