@@ -276,3 +276,27 @@
 ### Проверка
 - Временный dev-харнесс `DevSlimeTest` (Forge `runServer` + `FakePlayer`, затем удалён и jar пересобран `clean build`): подтверждён баг до фикса (клиентский луч `BLOCK`, серверный `aim ray missed blocks` из-за конца луча на грани) и исправление после: платформенный каст без мобов -> `Slime cast start ... target=location`; сдвинутый (устаревший) прицел -> `Slime cast start ... target=location`; зомби под прицелом -> `target=<uuid>` (сущность приоритетнее); луч в небо -> `aim ray missed blocks`.
 - `gradlew.bat clean build --no-daemon` -> `BUILD SUCCESSFUL`; `build/libs/slapmod-1.5.2.jar` (88 записей, без тестовых классов).
+
+## 2026-12-19: версия 1.5.3 - Fate-стиль Excalibur Morgan (локально, не запушено)
+
+### Запрос пользователя
+- Улучшить атаку 1 (`EXCALIBUR_MORGAN`) в духе Fate (Saber Alter / Excalibur Morgan против Берсерка): звук уже является нужным треком сцены, усилить багрово-чёрный визуал/VFX. Изменения держать локально, пока пользователь не проверит и не одобрит.
+
+### Что изменено
+- `ExcaliburRenderer`: рендер разделён на два прохода — обычный alpha-blend для тьмы/мглы (`drawDarkMiasma`, `SRC_ALPHA, ONE_MINUS_SRC_ALPHA`), затем аддитивный проход (`drawHandAura` -> `drawFateCharge` -> `drawFlightTrail` -> `drawFateFlight` -> `drawLandingBurst` -> `drawFateLanding` -> `drawSkyBeam` -> `drawFateBeam` -> `drawWindTail` -> `drawFateAftermath`, `SRC_ALPHA, ONE`).
+  - `drawDarkMiasma`: чернильно-фиолетовая аура и щупальца у кисти/контакта, коптящий дым/тёмный шлейф в полёте, чёрно-багровый грибовидный плюм после посадки, чёрный штормовой столб (слои шириной 27–33 блока) + облако-затмение и дымка над кратером во время луча, остаточный дым после луча.
+  - `drawFateCharge`: ударные кольца на BURST и CONTACT, печать Морган (вращающиеся разорванные кольца, спицы, ромбы-руны), втягивающиеся нити, спиральные искры, рваные багровые дуги у контакта в слоу-мо.
+  - `drawFateFlight`: ударное кольцо на запуске, 5 звуковых барьеров (`flightTimeForU`), 4 рваные молнии в шлейфе, 26 мировых полос скорости.
+  - `drawFateLanding`: два колоссальных наземных кольца (разлёт до r≈34/26), сеть из 16 разломов, 12 энергетических шпилей, 8 ветвящихся молний, свечение ядра.
+  - `drawFateBeam`: гало-затмение на вершине столба, 14 штормовых молний, 14 наземных разломов, 22 языка багрового пламени вокруг столба.
+  - `drawFateAftermath`: багровая пелена, 7 сжимающихся спиралей, 64 уголька, 6 статических дуг на кромке кратера.
+  - Палитра ауры/следа/посадки/луча/молний/колец переведена с фиолетово-розовой на чёрно-багровую -> кроваво-красную -> малиновую -> розово-белую. Добавлены helper-ы `flightPoint`, `flightTimeForU`; `Vec3.translate` заменён на `add`.
+- `ExcaliburOverlay`: перекрашены `chargeRgb`, виньетки, вспышки (`renderFlashes`, добавлена вторая вспышка на BURST), линии скорости, «алмазные» ауры и искры; добавлен `renderStormBolts` (6–9 багровых дуг с краёв экрана, reseed каждые 2 тика) в `renderCinematic` шаге 4b: посадка (≈438–486 т., множитель 0.85) и луч (478–718 т.).
+- `ExcaliburFx`: `getShakeAmp` расширен (AURA_START 0.25, BURST 1.1, гул зарядки 0.35, SWING_START 0.55, CONTACT 3.1, слоу-мо 0.55, LAUNCH 3.3, FULL_SPEED 1.6, полёт 0.55, LAND 6.6, луч 4.8, BEAM_END 2.0); `getFovMultiplier` (BURST −0.075, контакт −0.20, LAUNCH +0.16, полёт +0.055, LAND +0.115, луч +0.135; кламп 0.55–1.58). Использован существующий `smoothstep` (первая компиляция падала из-за отсутствующего `smooth01`).
+- Не менялись: `excalibur_alter.ogg` (830 010 байт, 38.8939 с, отрезок Fate-трека с 1:15), `ExcaliburTimeline`, протокол `"5"`, пакеты, `ChargedSlapManager`/`SlapLogic`, Slime, `carrotmod`, `tiktokphone`.
+- `gradle.properties`: `mod_version=1.5.3`; `README.md` и `HANDOFF.md` обновлены.
+
+### Сборка и установка
+- `gradlew.bat clean build --no-daemon` -> `BUILD SUCCESSFUL in 19s`, только прежние deprecation-warnings. `build/libs/slapmod-1.5.3.jar`: 1 495 017 байт, SHA-256 `EFAB7D793E5DC6E47B09007DF330F6E5FC62C60B66D37B92C695978D39B178D7`, 88 записей (46 классов, 19 ogg), `mods.toml` version `"1.5.3"`, без тестовых/временных классов.
+- Установлен `mods/slapmod-1.5.3.jar` (SHA-256 совпал), `mods/slapmod-1.5.2.jar` удалён; в `mods/` ровно один `slapmod-*.jar`; `mods/carrotmod-1.5.0.jar` не тронут (1 241 339 байт, SHA-256 `7B7E5FDDA6B9C009ECA14B63E8029103A32DE9848C3B978B954CEA4F347B7E81`).
+- Живой клиент не запускался; коммит локальный, push не выполнялся (до проверки и одобрения пользователя).

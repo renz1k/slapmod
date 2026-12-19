@@ -514,18 +514,35 @@ public final class ExcaliburFx {
             return 0.0F;
         }
         float s = 0.0F;
-        s += shakePulse(t, ExcaliburTimeline.BURST, 10, 0.9F);
-        s += shakePulse(t, ExcaliburTimeline.SWING_START, 12, 0.5F);
-        s += shakePulse(t, ExcaliburTimeline.CONTACT, 22, 2.5F);
-        s += shakePulse(t, ExcaliburTimeline.LAUNCH, 18, 2.7F);
-        s += shakePulse(t, ExcaliburTimeline.FULL_SPEED, 22, 1.4F);
-        s += shakePulse(t, ExcaliburTimeline.LAND, 34, 5.4F);
+        s += shakePulse(t, ExcaliburTimeline.AURA_START, 20, 0.25F);
+        s += shakePulse(t, ExcaliburTimeline.BURST, 12, 1.1F);
+        // Rising charge rumble between the burst and the swing.
+        if (t >= ExcaliburTimeline.BURST && t < ExcaliburTimeline.SWING_START) {
+            s += 0.35F * smoothstep((t - ExcaliburTimeline.BURST) / 36.0F) * (0.80F + 0.20F * (float) Math.sin(t * 1.1F));
+        }
+        s += shakePulse(t, ExcaliburTimeline.SWING_START, 12, 0.55F);
+        s += shakePulse(t, ExcaliburTimeline.CONTACT, 24, 3.1F);
+        // Heavy slow-motion shudder while the palm is pressed on the butt.
+        if (t >= ExcaliburTimeline.CONTACT && t < ExcaliburTimeline.LAUNCH) {
+            s += 0.55F * smoothstep((t - ExcaliburTimeline.CONTACT) / 10.0F)
+                    * (1.0F - smoothstep((t - (ExcaliburTimeline.LAUNCH - 12.0F)) / 12.0F))
+                    * (0.75F + 0.25F * (float) Math.sin(t * 0.9F));
+        }
+        s += shakePulse(t, ExcaliburTimeline.LAUNCH, 20, 3.3F);
+        s += shakePulse(t, ExcaliburTimeline.FULL_SPEED, 24, 1.6F);
+        // Continuous flight rumble, fading near the landing.
+        if (t >= ExcaliburTimeline.LAUNCH && t < ExcaliburTimeline.LAND) {
+            float flightRumble = 0.55F * smoothstep((t - ExcaliburTimeline.LAUNCH) / 24.0F)
+                    * (1.0F - smoothstep((t - (ExcaliburTimeline.LAND - 24.0F)) / 24.0F));
+            s += flightRumble * (0.82F + 0.18F * (float) Math.sin(t * 0.7F));
+        }
+        s += shakePulse(t, ExcaliburTimeline.LAND, 38, 6.6F);
         if (t >= ExcaliburTimeline.BEAM_START && t < ExcaliburTimeline.BEAM_END) {
             float fi = Math.min(1.0F, (t - ExcaliburTimeline.BEAM_START) / 6.0F);
             float fo = Math.min(1.0F, (ExcaliburTimeline.BEAM_END - t) / 28.0F);
-            s += 3.8F * fi * fo * (0.72F + 0.20F * (float) Math.sin(t * 0.9F) + 0.08F * (float) Math.sin(t * 2.7F));
+            s += 4.8F * fi * fo * (0.72F + 0.20F * (float) Math.sin(t * 0.9F) + 0.08F * (float) Math.sin(t * 2.7F));
         }
-        s += shakePulse(t, ExcaliburTimeline.BEAM_END, 20, 1.6F);
+        s += shakePulse(t, ExcaliburTimeline.BEAM_END, 22, 2.0F);
         return s;
     }
 
@@ -543,13 +560,13 @@ public final class ExcaliburFx {
             return 1.0F;
         }
         float m = 1.0F;
-        m -= 0.055F * pulse(t, ExcaliburTimeline.BURST, 24);
-        m -= 0.17F * window(t, 174, 186, 240, 264);
-        m += 0.14F * pulse(t, ExcaliburTimeline.LAUNCH, 42);
-        m += 0.045F * window(t, 280, 330, 418, 452);
-        m += 0.10F * pulse(t, ExcaliburTimeline.LAND, 28);
-        m += 0.12F * window(t, 476, 494, 700, 730);
-        return Mth.clamp(m, 0.55F, 1.55F);
+        m -= 0.075F * pulse(t, ExcaliburTimeline.BURST, 26);
+        m -= 0.20F * window(t, 174, 186, 240, 266);
+        m += 0.16F * pulse(t, ExcaliburTimeline.LAUNCH, 42);
+        m += 0.055F * window(t, 280, 330, 418, 452);
+        m += 0.115F * pulse(t, ExcaliburTimeline.LAND, 30);
+        m += 0.135F * window(t, 476, 494, 700, 730);
+        return Mth.clamp(m, 0.55F, 1.58F);
     }
 
     private static float pulse(float t, float start, float dur) {

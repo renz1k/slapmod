@@ -120,15 +120,16 @@ public final class ExcaliburOverlay {
                 b = 1.00F;
             }
         } else if (f < 0.55F) {
+            // Excalibur Morgan (Fate): blackened crimson -> blood red -> burning rose.
             float u = f / 0.55F;
-            r = Mth.lerp(u, 0.70F, 1.00F);
-            g = Mth.lerp(u, 0.30F, 0.18F);
-            b = Mth.lerp(u, 1.00F, 0.36F);
+            r = Mth.lerp(u, 0.34F, 1.00F);
+            g = Mth.lerp(u, 0.02F, 0.06F);
+            b = Mth.lerp(u, 0.08F, 0.18F);
         } else {
             float u = (f - 0.55F) / 0.45F;
             r = 1.00F;
-            g = Mth.lerp(u, 0.18F, 0.86F);
-            b = Mth.lerp(u, 0.36F, 0.95F);
+            g = Mth.lerp(u, 0.06F, 0.72F);
+            b = Mth.lerp(u, 0.18F, 0.82F);
         }
         return ((int) (r * 255.0F) << 16) | ((int) (g * 255.0F) << 8) | (int) (b * 255.0F);
     }
@@ -165,6 +166,13 @@ public final class ExcaliburOverlay {
             renderWind(graphics, t, w, h, wind);
         }
 
+        // 4b) Crimson storm arcs lashing in from the screen border at impact and during the beam.
+        float storm = Math.max(window(t, 438.0F, 444.0F, 464.0F, 486.0F) * 0.85F,
+                window(t, 478.0F, 488.0F, 694.0F, 718.0F));
+        if (storm > 0.03F) {
+            renderStormBolts(graphics, t, w, h, storm);
+        }
+
         // 5) Flash frames on top of effects, below letterbox bars.
         renderFlashes(graphics, t, w, h);
 
@@ -191,26 +199,26 @@ public final class ExcaliburOverlay {
 
         float weakAura = window(t, 58.0F, 88.0F, 100.0F, 120.0F);
         if (weakAura > 0.01F) {
-            edgeGlow(graphics, w, h, 0x8A3DFF, (int) (55.0F * weakAura), budget * 0.20F);
+            edgeGlow(graphics, w, h, 0xB4102E, (int) (55.0F * weakAura), budget * 0.20F);
         }
 
         float slow = window(t, 176.0F, 185.0F, 232.0F, 248.0F);
         if (slow > 0.01F) {
-            // Darkened slow-motion frame with a crimson-purple rim.
-            int dark = (int) (55.0F * slow);
+            // Darkened slow-motion frame with a blood-crimson rim and black shadows.
+            int dark = (int) (72.0F * slow);
             graphics.fill(0, 0, w, h, (dark << 24));
-            edgeGlow(graphics, w, h, 0xFF2A66, (int) (165.0F * slow), budget * 0.42F);
-            edgeGlow(graphics, w, h, 0x7A2CFF, (int) (85.0F * slow), budget * 0.26F);
+            edgeGlow(graphics, w, h, 0xE01028, (int) (175.0F * slow), budget * 0.42F);
+            edgeGlow(graphics, w, h, 0x6A081C, (int) (105.0F * slow), budget * 0.28F);
         }
 
         float flight = window(t, 238.0F, 252.0F, 446.0F, 470.0F);
         if (flight > 0.01F) {
-            edgeGlow(graphics, w, h, 0xFF2448, (int) (125.0F * flight), budget * 0.30F);
+            edgeGlow(graphics, w, h, 0xE01830, (int) (130.0F * flight), budget * 0.30F);
         }
 
         float land = window(t, 436.0F, 446.0F, 470.0F, 486.0F);
         if (land > 0.01F) {
-            edgeGlow(graphics, w, h, 0xFF5A2A, (int) (235.0F * land), budget * 0.48F);
+            edgeGlow(graphics, w, h, 0xE82020, (int) (235.0F * land), budget * 0.48F);
             edgeGlow(graphics, w, h, 0xFFFFFF, (int) (95.0F * land), budget * 0.20F);
         }
 
@@ -218,15 +226,16 @@ public final class ExcaliburOverlay {
         if (beam > 0.01F) {
             float pulse = 0.80F + 0.20F * (float) Math.sin(t * 0.55D);
             float flicker = 0.90F + 0.10F * (float) Math.sin(t * 2.3D + 0.6D);
-            graphics.fill(0, 0, w, h, ((int) (26.0F * beam) << 24) | 0xB020FF);
-            edgeGlow(graphics, w, h, 0xA43DFF, (int) (190.0F * beam * pulse * flicker), budget * 0.42F);
-            edgeGlow(graphics, w, h, 0xFF2E6E, (int) (155.0F * beam * pulse), budget * 0.28F);
-            edgeGlow(graphics, w, h, 0xFFFFFF, (int) (72.0F * beam * pulse * flicker), budget * 0.16F);
+            // Dark storm veil, blood-crimson rim, rose highlight and a thin white-hot pulse.
+            graphics.fill(0, 0, w, h, ((int) (30.0F * beam) << 24) | 0x8A0618);
+            edgeGlow(graphics, w, h, 0xC4102A, (int) (200.0F * beam * pulse * flicker), budget * 0.44F);
+            edgeGlow(graphics, w, h, 0xFF2038, (int) (165.0F * beam * pulse), budget * 0.28F);
+            edgeGlow(graphics, w, h, 0xFF90A4, (int) (80.0F * beam * pulse * flicker), budget * 0.15F);
         }
 
         float tail = window(t, 700.0F, 706.0F, 760.0F, 780.0F);
         if (tail > 0.01F) {
-            edgeGlow(graphics, w, h, 0x8A4A9A, (int) (75.0F * tail), budget * 0.24F);
+            edgeGlow(graphics, w, h, 0x8A1426, (int) (80.0F * tail), budget * 0.24F);
         }
     }
 
@@ -253,19 +262,20 @@ public final class ExcaliburOverlay {
     }
 
     private static void renderFlashes(GuiGraphics graphics, float t, int w, int h) {
-        flash(graphics, t, w, h, ExcaliburTimeline.BURST, 14.0F, 0xFFE6FA, 0.40F);
+        flash(graphics, t, w, h, ExcaliburTimeline.BURST, 14.0F, 0xFFD2DC, 0.42F);
+        flash(graphics, t, w, h, ExcaliburTimeline.BURST + 1.0F, 16.0F, 0xE01830, 0.28F);
         flash(graphics, t, w, h, ExcaliburTimeline.SWING_START, 6.0F, 0xFFFFFF, 0.16F);
-        flash(graphics, t, w, h, ExcaliburTimeline.CONTACT, 9.0F, 0xFFFFFF, 0.86F);
-        flash(graphics, t, w, h, ExcaliburTimeline.CONTACT + 2.0F, 26.0F, 0xFF3C78, 0.40F);
-        flash(graphics, t, w, h, ExcaliburTimeline.LAUNCH, 10.0F, 0xFFD0EA, 0.55F);
-        flash(graphics, t, w, h, ExcaliburTimeline.LAUNCH + 2.0F, 22.0F, 0xFF2A40, 0.24F);
+        flash(graphics, t, w, h, ExcaliburTimeline.CONTACT, 9.0F, 0xFFFFFF, 0.90F);
+        flash(graphics, t, w, h, ExcaliburTimeline.CONTACT + 2.0F, 26.0F, 0xFF1634, 0.48F);
+        flash(graphics, t, w, h, ExcaliburTimeline.LAUNCH, 10.0F, 0xFFD0D8, 0.58F);
+        flash(graphics, t, w, h, ExcaliburTimeline.LAUNCH + 2.0F, 22.0F, 0xD81028, 0.30F);
         flash(graphics, t, w, h, ExcaliburTimeline.LAND, 7.0F, 0xFFFFFF, 0.95F);
-        flash(graphics, t, w, h, ExcaliburTimeline.LAND + 2.0F, 28.0F, 0xFF4A2A, 0.55F);
+        flash(graphics, t, w, h, ExcaliburTimeline.LAND + 2.0F, 28.0F, 0xFF1A28, 0.60F);
         flash(graphics, t, w, h, ExcaliburTimeline.BEAM_START, 6.0F, 0xFFFFFF, 1.00F);
-        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_START + 1.0F, 18.0F, 0xE06CFF, 0.80F);
-        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_START + 4.0F, 42.0F, 0xFF2E6E, 0.46F);
-        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_START + 8.0F, 24.0F, 0xFFD6F4, 0.50F);
-        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_END, 12.0F, 0xC080FF, 0.30F);
+        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_START + 1.0F, 18.0F, 0xFF2038, 0.86F);
+        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_START + 4.0F, 42.0F, 0xC8102A, 0.52F);
+        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_START + 8.0F, 24.0F, 0xFFD8E0, 0.52F);
+        flash(graphics, t, w, h, ExcaliburTimeline.BEAM_END, 12.0F, 0xE03050, 0.34F);
     }
 
     private static void flash(GuiGraphics graphics, float t, int w, int h, float start, float dur, int rgb, float peak) {
@@ -287,7 +297,7 @@ public final class ExcaliburOverlay {
         float cx = w * 0.5F;
         float cy = h * 0.5F;
         float maxRadius = (float) Math.sqrt((double) w * w + (double) h * h) * 0.5F;
-        int[] palette = {0xFFFFFF, 0xFF8FC0, 0xFF3D6E, 0xFFD27A, 0xC06BFF, 0xFFF0F8};
+        int[] palette = {0xFFFFFF, 0xFF6A7E, 0xE0142C, 0xFFC2CC, 0x8A0C24, 0xD020FF};
 
         for (int i = 0; i < count; i++) {
             float angle = rnd.nextFloat() * 360.0F;
@@ -375,12 +385,13 @@ public final class ExcaliburOverlay {
             float r, g, b;
             if (hot) {
                 r = 1.0F;
-                g = Mth.lerp(f, 0.20F, 0.86F);
-                b = Mth.lerp(f, 0.32F, 0.94F);
+                g = Mth.lerp(f, 0.10F, 0.84F);
+                b = Mth.lerp(f, 0.18F, 0.90F);
             } else {
-                r = Mth.lerp(f, 0.62F, 1.0F);
-                g = Mth.lerp(f, 0.22F, 0.42F);
-                b = Mth.lerp(f, 1.0F, 0.86F);
+                // Blackened crimson core -> blood red -> rose-white edge.
+                r = Mth.lerp(f, 0.42F, 1.0F);
+                g = Mth.lerp(f, 0.02F, 0.16F);
+                b = Mth.lerp(f, 0.06F, 0.24F);
             }
             int alpha = Math.min(170, (int) (255.0F * intensity * (0.022F + 0.050F * f)));
             if (alpha <= 1) {
@@ -406,7 +417,7 @@ public final class ExcaliburOverlay {
                 if (a <= 2) {
                     continue;
                 }
-                int color = (a << 24) | (hot ? 0xFFD0F0 : (k % 2 == 0 ? 0xFF5E9C : 0xC77DFF));
+                int color = (a << 24) | (hot ? 0xFFD0DC : (k % 2 == 0 ? 0xFF1830 : 0xC8102A));
                 graphics.pose().pushPose();
                 graphics.pose().translate(x, y, 0.0F);
                 graphics.pose().mulPose(Axis.ZP.rotationDegrees(angle));
@@ -424,7 +435,7 @@ public final class ExcaliburOverlay {
             float py = y + (float) Math.sin(ang) * radius * 0.72F;
             float half = 2.0F + 2.5F * intensity;
             int a = Math.min(220, (int) (220.0F * intensity));
-            int color = (a << 24) | (k % 2 == 0 ? 0xFFD6F2 : 0xFF6AA8);
+            int color = (a << 24) | (k % 2 == 0 ? 0xFFC8D2 : 0xE02848);
             graphics.pose().pushPose();
             graphics.pose().translate(px, py, 0.0F);
             graphics.pose().mulPose(Axis.ZP.rotationDegrees(45.0F + (float) Math.toDegrees(ang)));
@@ -473,6 +484,65 @@ public final class ExcaliburOverlay {
             }
             int rgb = i % 3 == 0 ? 0xFFD0A0 : (i % 3 == 1 ? 0xFF6A8A : 0xFF9A5E);
             graphics.fill(Math.round(px), Math.round(py), Math.round(px + size), Math.round(py + size), (a << 24) | rgb);
+        }
+    }
+
+    // ------------------------------------------------------------------ crimson storm arcs
+
+    private static void renderStormBolts(GuiGraphics graphics, float t, int w, int h, float strength) {
+        int tick = Mth.floor(t * 0.5F);
+        Random rnd = new Random(tick * 6151L + 29L);
+        int bolts = 6 + Math.round(3.0F * strength);
+        float scale = Math.min(w, h);
+        for (int b = 0; b < bolts; b++) {
+            int edge = rnd.nextInt(4);
+            float sx;
+            float sy;
+            if (edge == 0) {
+                sx = rnd.nextFloat() * w;
+                sy = 0.0F;
+            } else if (edge == 1) {
+                sx = w;
+                sy = rnd.nextFloat() * h;
+            } else if (edge == 2) {
+                sx = rnd.nextFloat() * w;
+                sy = h;
+            } else {
+                sx = 0.0F;
+                sy = rnd.nextFloat() * h;
+            }
+            float targetX = w * (0.25F + 0.5F * rnd.nextFloat());
+            float targetY = h * (0.25F + 0.5F * rnd.nextFloat());
+            float reach = 0.35F + 0.5F * rnd.nextFloat();
+            float ex = Mth.lerp(reach, sx, targetX);
+            float ey = Mth.lerp(reach, sy, targetY);
+            int segments = 5 + rnd.nextInt(3);
+            float px = sx;
+            float py = sy;
+            int rgb = (b & 1) == 0 ? 0xFF2438 : (b % 3 == 0 ? 0xFF8A9C : 0xC4102A);
+            float alpha = strength * (0.35F + 0.45F * rnd.nextFloat());
+            int coreAlpha = Math.min(220, (int) (alpha * 255.0F));
+            for (int s = 1; s <= segments; s++) {
+                float q = s / (float) segments;
+                float nx = Mth.lerp(q, sx, ex) + (rnd.nextFloat() - 0.5F) * scale * 0.07F;
+                float ny = Mth.lerp(q, sy, ey) + (rnd.nextFloat() - 0.5F) * scale * 0.07F;
+                float dx = nx - px;
+                float dy = ny - py;
+                float len = (float) Math.sqrt(dx * dx + dy * dy);
+                if (len > 1.0F) {
+                    float thick = 1.0F + 2.6F * strength * (1.0F - q * 0.6F);
+                    graphics.pose().pushPose();
+                    graphics.pose().translate(px, py, 0.0F);
+                    graphics.pose().mulPose(Axis.ZP.rotationDegrees((float) Math.toDegrees(Math.atan2(dy, dx))));
+                    graphics.fill(0, Math.round(-thick * 1.7F), Math.round(len), Math.round(thick * 1.7F),
+                            ((coreAlpha / 3) << 24) | rgb);
+                    graphics.fill(0, Math.round(-thick * 0.5F), Math.round(len), Math.round(thick * 0.5F),
+                            (coreAlpha << 24) | rgb);
+                    graphics.pose().popPose();
+                }
+                px = nx;
+                py = ny;
+            }
         }
     }
 
