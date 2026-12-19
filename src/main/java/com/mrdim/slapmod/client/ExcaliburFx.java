@@ -47,9 +47,7 @@ public final class ExcaliburFx {
 
     // ------------------------------------------------------------------ charge (hold) state
     private static boolean holding;
-    private static boolean chargedSent;
     private static int holdTicks;
-    private static int holdTargetId = -1;
 
     // First-person hand poses (camera space, before the vanilla arm-base transform).
     // WINDUP sits visibly inside the frame at the lower-right (hand raised naturally, not up at
@@ -116,9 +114,7 @@ public final class ExcaliburFx {
         lastElapsedTick = -1;
 
         holding = false;
-        chargedSent = false;
         holdTicks = 0;
-        holdTargetId = -1;
 
         playMainTrack();
     }
@@ -224,9 +220,7 @@ public final class ExcaliburFx {
 
     private static void resetCharge() {
         holding = false;
-        chargedSent = false;
         holdTicks = 0;
-        holdTargetId = -1;
     }
 
     // ------------------------------------------------------------------ input
@@ -235,9 +229,12 @@ public final class ExcaliburFx {
      * Handles the slap key each client tick:
      * <ul>
      *     <li>Shift + slap key opens the small variant selector (Excalibur Morgan / Slime);</li>
-     *     <li>a quick tap performs the classic slap on release;</li>
-     *     <li>holding while aiming fires the currently selected charged cinematic: Morgan needs
-     *     a melee-reach target, Slime accepts any enemy or aimed block location up to 100 blocks.</li>
+     *     <li>a short press (under {@link ExcaliburTimeline#HOLD_DELAY_TICKS}, 0.5 s) is a classic slap
+     *     fired the moment the key is released - no charge is counted or shown;</li>
+     *     <li>holding longer starts charging the selected cinematic. Releasing once the ring is full
+     *     fires it at the current aim: Morgan needs a melee-reach target, Slime accepts any enemy or
+     *     aimed block location up to 100 blocks (an enemy is preferred when one is under the
+     *     crosshair). Releasing before the ring is full falls back to a classic slap.</li>
      * </ul>
      */
     public static void handleInput(Minecraft mc, LocalPlayer player) {
@@ -271,76 +268,62 @@ public final class ExcaliburFx {
         if (presses > 0 && !holding) {
             if (ClientState.getCooldownTicks() > 0) {
                 showCooldown(player);
-            } else if (variant == ChargedVariant.SLIME) {
-                // Slime can be charged while aiming at an enemy OR a block location up to 100 blocks.
-                if (ClientEvents.findChargedAim(player) == null) {
-                    // Looking at empty sky with nothing in range: classic whiff happens immediately.
-                    NetworkHandler.CHANNEL.sendToServer(new C2SSlapPacket(-1));
-                } else {
-                    holding = true;
-                    chargedSent = false;
-                    holdTicks = 0;
-                    holdTargetId = -1;
-                }
             } else {
-                int targetId = ClientEvents.findSlapTargetId(player);
-                if (targetId < 0) {
-                    // Nothing in reach: classic whiff happens immediately.
-                    NetworkHandler.CHANNEL.sendToServer(new C2SSlapPacket(-1));
-                } else {
-                    holding = true;
-                    chargedSent = false;
-                    holdTicks = 0;
-                    holdTargetId = targetId;
-                }
+                // Do not start charging yet: the first HOLD_DELAY_TICKS decide tap vs hold.
+                holding = true;
+                holdTicks = 0;
             }
         }
 
         if (!holding) {
             return;
         }
-        if (ClientState.getCooldownTicks() > 0 && !chargedSent) {
+        if (ClientState.getCooldownTicks() > 0) {
             resetCharge();
             return;
         }
         if (!KeyBindings.SLAP_KEY.isDown()) {
-            // Released: either fire the classic slap or (if already charged) nothing.
-            if (!active && !chargedSent && !SlimeFx.isActive()) {
-                int id = ClientEvents.findSlapTargetId(player);
-                NetworkHandler.CHANNEL.sendToServer(new C2SSlapPacket(id));
+            // Released: fire the charged cinematic if the ring is full and the aim is valid,
+            // otherwise fall back to the classic slap (instant on a quick tap).
+            if (!active && !SlimeFx.isActive()) {
+                boolean sent = false;
+                if (isHeldForCharge(variant)) {
+                    if (variant == ChargedVariant.SLIME) {
+                        ClientEvents.ChargedAim aim = ClientEvents.findChargedAim(player);
+                        if (aim != null) {
+                            NetworkHandler.CHANNEL.sendToServer(new C2SChargedSlapPacket(
+                                    ChargedVariant.SLIME.id(), aim.targetId(), aim.x(), aim.y(), aim.z()));
+                            sent = true;
+                        }
+                    } else {
+                        int id = ClientEvents.findSlapTargetId(player);
+                        if (id >= 0) {
+                            NetworkHandler.CHANNEL.sendToServer(new C2SChargedSlapPacket(
+                                    ChargedVariant.EXCALIBUR_MORGAN.id(), id, 0.0D, 0.0D, 0.0D));
+                            sent = true;
+                        }
+                    }
+                }
+                if (!sent) {
+                    int id = ClientEvents.findSlapTargetId(player);
+                    NetworkHandler.CHANNEL.sendToServer(new C2SSlapPacket(id));
+                }
             }
             resetCharge();
             return;
         }
 
         holdTicks++;
-        int holdDuration = variant == ChargedVariant.SLIME
+    }
+
+    private static int holdDuration(ChargedVariant variant) {
+        return variant == ChargedVariant.SLIME
                 ? SlimeTimeline.HOLD_TICKS : ExcaliburTimeline.HOLD_TICKS;
-        if (!chargedSent && holdTicks >= holdDuration) {
-            if (variant == ChargedVariant.SLIME) {
-                ClientEvents.ChargedAim aim = ClientEvents.findChargedAim(player);
-                if (aim != null) {
-                    holdTargetId = aim.targetId();
-                    chargedSent = true;
-                    NetworkHandler.CHANNEL.sendToServer(new C2SChargedSlapPacket(
-                            ChargedVariant.SLIME.id(), aim.targetId(), aim.x(), aim.y(), aim.z()));
-                } else {
-                    // Lost the aim mid-charge; keep holding and restart the charge.
-                    holdTicks = 0;
-                }
-            } else {
-                int id = ClientEvents.findSlapTargetId(player);
-                if (id >= 0) {
-                    holdTargetId = id;
-                    chargedSent = true;
-                    NetworkHandler.CHANNEL.sendToServer(new C2SChargedSlapPacket(
-                            ChargedVariant.EXCALIBUR_MORGAN.id(), id, 0.0D, 0.0D, 0.0D));
-                } else {
-                    // Lost the target mid-charge; keep holding and restart the charge.
-                    holdTicks = 0;
-                }
-            }
-        }
+    }
+
+    /** Whether the key has been held through the 0.5 s pre-hold delay and the full charge. */
+    private static boolean isHeldForCharge(ChargedVariant variant) {
+        return holdTicks >= ExcaliburTimeline.HOLD_DELAY_TICKS + holdDuration(variant);
     }
 
     private static void showCooldown(LocalPlayer player) {
@@ -382,19 +365,26 @@ public final class ExcaliburFx {
         return holding && !active;
     }
 
+    /** Whether the key has been held through the 0.5 s pre-hold delay and the charge is filling. */
     public static boolean isCharging() {
-        return holding && !active && holdTicks >= 1;
+        return holding && !active && holdTicks > ExcaliburTimeline.HOLD_DELAY_TICKS;
     }
 
+    /** Whether the charge ring is full; releasing now fires the selected cinematic. */
     public static boolean isChargedReady() {
-        return holding && !active && holdTicks >= ExcaliburTimeline.HOLD_TICKS;
+        return holding && !active && isHeldForCharge(ChargedVariantState.getSelected());
     }
 
+    /** Charge progress in [0, 1] after the 0.5 s pre-hold delay (0 during the delay). */
     public static float getChargeProgress(float partialTick) {
         if (!holding || active) {
             return 0.0F;
         }
-        return Mth.clamp((holdTicks + partialTick) / (float) ExcaliburTimeline.HOLD_TICKS, 0.0F, 1.0F);
+        float charge = holdTicks + partialTick - ExcaliburTimeline.HOLD_DELAY_TICKS;
+        if (charge <= 0.0F) {
+            return 0.0F;
+        }
+        return Mth.clamp(charge / (float) holdDuration(ChargedVariantState.getSelected()), 0.0F, 1.0F);
     }
 
     /** Session time in ticks including partial tick, or -1 when no cinematic is running. */

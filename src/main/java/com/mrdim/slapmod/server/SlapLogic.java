@@ -36,6 +36,8 @@ import net.minecraftforge.entity.PartEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.network.PacketDistributor;
 import org.joml.Vector3f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,6 +48,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SlapLogic {
+    private static final Logger LOGGER = LoggerFactory.getLogger("slapmod");
     private static final Map<UUID, Long> COOLDOWN_END_TICK = new ConcurrentHashMap<>();
     private static final List<Shockwave> SHOCKWAVES = new ArrayList<>();
     private static final List<PendingImpact> PENDING_IMPACTS = new ArrayList<>();
@@ -339,9 +342,13 @@ public final class SlapLogic {
         }
         if (living == null) {
             if (!Double.isFinite(targetX) || !Double.isFinite(targetY) || !Double.isFinite(targetZ)) {
+                LOGGER.info("Slime cast rejected: non-finite aim location for {}", player.getScoreboardName());
                 return;
             }
             if (eyePos.distanceToSqr(targetX, targetY, targetZ) > rangeSq) {
+                LOGGER.info("Slime cast rejected: aim location out of range for {} dist={}",
+                        player.getScoreboardName(),
+                        String.format("%.2f", Math.sqrt(eyePos.distanceToSqr(targetX, targetY, targetZ))));
                 return;
             }
             FORCED_FACING.remove(player.getUUID());

@@ -259,3 +259,20 @@
 
 ### Осталось / проверить (1.5.1)
 - В живом клиенте и LAN агент не тестировал: нужно перепроверить пользователю повторный каст Slime после первого, цель вплотную/под ногами/за спиной, обычную цель в 5–100 блоках, а также попадание Slime и Morgan по другим игрокам в LAN. Для диагностики в серверном логе есть строка `Slime cast start: ...`. Всем участникам LAN нужен `slapmod-1.5.1.jar`.
+
+## 2026-12-19: версия 1.5.2 - задержка 0.5 с перед зарядкой, мгновенный обычный шлепок, Slime по точке без моба
+
+### Что изменено
+- `ExcaliburTimeline.HOLD_DELAY_TICKS = 10` (0.5 с пре-холд); `HOLD_TICKS = 50` остаётся длительностью самой зарядки после задержки.
+- `ExcaliburFx.handleInput` переписан: нажатие лишь запускает удержание (`holding=true, holdTicks=0`), без немедленного whiff и без кольца/заряда первые 10 тиков. Отпускание:
+  - если `holdTicks < 10 + holdDuration` (тап короче 0.5 с либо недодержанный заряд) - отправляется обычный `C2SSlapPacket(findSlapTargetId(player))`;
+  - если `holdTicks >= 10 + holdDuration` - отправляется `C2SChargedSlapPacket`: Slime по `findChargedAim` (сущность приоритетнее, иначе блок), Excalibur по `findSlapTargetId`; при невалидном прицеле fallback на обычный шлепок.
+  - убраны поля `chargedSent`/`holdTargetId`; заряженный каст больше не отправляется автоматически на 50-м тике.
+  - `isCharging` = `holdTicks > HOLD_DELAY_TICKS`; `isChargedReady` = `isHeldForCharge(selected)`; `getChargeProgress` = 0 в течение задержки, затем `(holdTicks + partial - HOLD_DELAY_TICKS) / holdDuration`.
+- `SlimeTimeline.HOLD_TICKS` - комментарий уточнён (заряд после 0.5 с пре-холда).
+- `SlimeManager.start` (ветка location, причина бага): серверный валидационный луч заканчивался ровно в точке прицела (`min(1, (range+2)/dist)`), и `level.clip` с концом луча на грани блока возвращал `MISS` - любой каст Slime по блоку без моба молча отклонялся. Теперь луч продолжается на 1.5 блока дальше (`extend = min(dist + 1.5, range + 3.5)`), а при расхождении с клиентской точкой (лаг/сдвиг) используется первая серверная поверхность (`Slime cast adjusted: ...`). Добавлены логи отказов `Slime cast rejected: ...` в `SlimeManager.start` и `SlapLogic.startSlimeChargedSlap` (добавлен логгер `slapmod` в `SlapLogic`).
+- `gradle.properties`: `mod_version=1.5.2`; протокол `"5"` не менялся.
+
+### Проверка
+- Временный dev-харнесс `DevSlimeTest` (Forge `runServer` + `FakePlayer`, затем удалён и jar пересобран `clean build`): подтверждён баг до фикса (клиентский луч `BLOCK`, серверный `aim ray missed blocks` из-за конца луча на грани) и исправление после: платформенный каст без мобов -> `Slime cast start ... target=location`; сдвинутый (устаревший) прицел -> `Slime cast start ... target=location`; зомби под прицелом -> `target=<uuid>` (сущность приоритетнее); луч в небо -> `aim ray missed blocks`.
+- `gradlew.bat clean build --no-daemon` -> `BUILD SUCCESSFUL`; `build/libs/slapmod-1.5.2.jar` (88 записей, без тестовых классов).

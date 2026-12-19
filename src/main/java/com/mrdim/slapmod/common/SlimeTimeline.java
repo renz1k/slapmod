@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
  * </ul>
  */
 public final class SlimeTimeline {
-    /** Same hold duration as the first variant: 2.5 s. */
+    /** Charge time after the 0.5 s pre-hold delay (same as the first variant; see ExcaliburTimeline.HOLD_DELAY_TICKS). */
     public static final int HOLD_TICKS = 50;
     public static final int RAISE = 20;       // 2:08
     public static final int ORB_START = 40;   // 2:09

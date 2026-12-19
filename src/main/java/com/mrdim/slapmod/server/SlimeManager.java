@@ -179,12 +179,15 @@ public final class SlimeManager {
             return false;
         }
         if (isBusy(attacker) || (target != null && isBusy(target))) {
+            LOGGER.info("Slime cast rejected: busy attacker={}", attacker.getScoreboardName());
             return false;
         }
         if (!attacker.isAlive() || attacker.isSpectator() || attacker.level() != level) {
+            LOGGER.info("Slime cast rejected: attacker not available ({})", attacker.getScoreboardName());
             return false;
         }
         if (target != null && (!target.isAlive() || target == attacker || target.level() != level)) {
+            LOGGER.info("Slime cast rejected: invalid target ({})", target.getScoreboardName());
             return false;
         }
 
@@ -196,6 +199,7 @@ public final class SlimeManager {
             Vec3 tp = target.position();
             double distSq = eye.distanceToSqr(tp.x, tp.y + target.getBbHeight() * 0.5D, tp.z);
             if (distSq > (range + 2.0D) * (range + 2.0D)) {
+                LOGGER.info("Slime cast rejected: target out of range dist={}", String.format("%.2f", Math.sqrt(distSq)));
                 return false;
             }
             ix = tp.x;
@@ -205,24 +209,36 @@ public final class SlimeManager {
             iy = Double.isNaN(floor) ? tp.y : floor;
         } else {
             if (!Double.isFinite(aimedX) || !Double.isFinite(aimedY) || !Double.isFinite(aimedZ)) {
+                LOGGER.info("Slime cast rejected: non-finite aim location");
                 return false;
             }
             double distSq = eye.distanceToSqr(aimedX, aimedY, aimedZ);
             if (distSq < 0.25D || distSq > (range + 2.0D) * (range + 2.0D)) {
+                LOGGER.info("Slime cast rejected: aim location out of range dist={}", String.format("%.2f", Math.sqrt(distSq)));
                 return false;
             }
-            // Validate the location against a real block ray from the attacker's eyes.
+            // Validate the location against a real block ray from the attacker's eyes. The ray must
+            // continue slightly past the aimed surface point: clipping exactly to a face can report
+            // MISS because the endpoint lies on the boundary and never enters the block.
             Vec3 delta = new Vec3(aimedX - eye.x, aimedY - eye.y, aimedZ - eye.z);
             double dist = delta.length();
-            Vec3 end = eye.add(delta.scale(Math.min(1.0D, (range + 2.0D) / dist)));
+            double extend = Math.min(dist + 1.5D, (range + 2.0D) + 1.5D);
+            Vec3 end = eye.add(delta.scale(extend / dist));
             BlockHitResult hit = level.clip(new ClipContext(
                     eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, attacker));
             if (hit.getType() == HitResult.Type.MISS) {
+                LOGGER.info("Slime cast rejected: aim ray missed blocks at ({}, {}, {}) from eye=({}, {}, {})",
+                        String.format("%.2f", aimedX), String.format("%.2f", aimedY), String.format("%.2f", aimedZ),
+                        String.format("%.2f", eye.x), String.format("%.2f", eye.y), String.format("%.2f", eye.z));
                 return false;
             }
             Vec3 hp = hit.getLocation();
             if (hp.distanceToSqr(aimedX, aimedY, aimedZ) > 12.25D) {
-                return false; // more than 3.5 blocks away from what the server sees along that ray
+                // The client's ray can be a tick stale (movement / lag) or clipped a corner differently.
+                // The server ray still proves line of sight, so use its first surface as the impact.
+                LOGGER.info("Slime cast adjusted: client aim ({}, {}, {}) -> server hit ({}, {}, {})",
+                        String.format("%.2f", aimedX), String.format("%.2f", aimedY), String.format("%.2f", aimedZ),
+                        String.format("%.2f", hp.x), String.format("%.2f", hp.y), String.format("%.2f", hp.z));
             }
             ix = hp.x;
             iy = hp.y;

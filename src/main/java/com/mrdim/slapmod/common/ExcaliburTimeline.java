@@ -21,8 +21,10 @@ import net.minecraft.world.phys.Vec3;
  * Server and client both compute positions from this class so the synchronized FX line up.
  */
 public final class ExcaliburTimeline {
-    /** Hold the slap key this long while looking at a target to fire the cinematic. */
-    public static final int HOLD_TICKS = 50; // 2.5 s
+    /** Hold the slap key this long after the 0.5 s pre-hold delay to fire the cinematic. */
+    public static final int HOLD_TICKS = 50; // 2.5 s of charging (3.0 s total with the delay below)
+    /** Slap key must stay down this long before the hold starts charging; shorter presses are classic slaps. */
+    public static final int HOLD_DELAY_TICKS = 10; // 0.5 s
     public static final int AURA_START = 60;   // 1:18
     public static final int BURST = 100;       // 1:20
     public static final int SWING_START = 140; // 1:22
