@@ -30,7 +30,8 @@ public final class SlimeOverlay {
 
     private static void render(Minecraft mc, GuiGraphics graphics, float partialTick, int w, int h) {
         float t = SlimeFx.elapsed(partialTick);
-        if (t < 0.0F || t > SlimeTimeline.END + 12.0F) {
+        if (t < 0.0F || t > SlimeTimeline.END + 12.0F || !SlimeFx.isLocalAttacker(mc)) {
+            // Only the caster gets the full-screen cinematic; others see world VFX only.
             return;
         }
 

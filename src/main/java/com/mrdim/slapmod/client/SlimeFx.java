@@ -250,13 +250,12 @@ public final class SlimeFx {
         return bbWidth;
     }
 
-    /** Camera focus weight: ease onto the impact point and hold until the show ends. */
+    /** Camera focus weight: only the casting player's camera follows the straight-line attack. */
     public static float getFocusWeight(float t) {
         if (!active || t < 0.0F) {
             return 0.0F;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.player.getId() == targetEntityId) {
+        if (!isLocalAttacker(Minecraft.getInstance())) {
             return 0.0F;
         }
         float weight = smooth01(t / 10.0F);
@@ -271,7 +270,7 @@ public final class SlimeFx {
     }
 
     public static float getShakeAmp(float t) {
-        if (!active) {
+        if (!active || !isLocalAttacker(Minecraft.getInstance())) {
             return 0.0F;
         }
         float s = 0.0F;
@@ -299,7 +298,7 @@ public final class SlimeFx {
     }
 
     public static float getFovMultiplier(float t) {
-        if (!active || t < 0.0F) {
+        if (!active || t < 0.0F || !isLocalAttacker(Minecraft.getInstance())) {
             return 1.0F;
         }
         float m = 1.0F;

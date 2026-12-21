@@ -473,14 +473,13 @@ public final class ExcaliburFx {
         return new Vec3(p.x, p.y + bbHeight * 0.5D, p.z);
     }
 
-    /** Camera focus weight (0..1): ease onto the target's butt, track the flight, watch the landing/beam. */
+    /** Camera focus weight (0..1): only the casting player's camera follows the show. */
     public static float getFocusWeight(float t) {
         if (!active || t < 0.0F) {
             return 0.0F;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.player.getId() == targetEntityId) {
-            // The local target keeps their own forward-facing flight camera.
+        if (!isLocalAttacker(Minecraft.getInstance())) {
+            // Other players keep full camera control; they only see world-space effects.
             return 0.0F;
         }
         float weight;
@@ -510,7 +509,8 @@ public final class ExcaliburFx {
     }
 
     public static float getShakeAmp(float t) {
-        if (!active) {
+        if (!active || !isLocalAttacker(Minecraft.getInstance())) {
+            // Camera shake is part of the caster's cinematic only.
             return 0.0F;
         }
         float s = 0.0F;
@@ -554,9 +554,9 @@ public final class ExcaliburFx {
         return amp * rem * rem;
     }
 
-    /** Multiplier applied on top of the current FOV while the cinematic is active. */
+    /** Multiplier applied on top of the current FOV while the caster's cinematic is active. */
     public static float getFovMultiplier(float t) {
-        if (!active || t < 0.0F) {
+        if (!active || t < 0.0F || !isLocalAttacker(Minecraft.getInstance())) {
             return 1.0F;
         }
         float m = 1.0F;

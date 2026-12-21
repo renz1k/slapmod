@@ -300,3 +300,22 @@
 - `gradlew.bat clean build --no-daemon` -> `BUILD SUCCESSFUL in 19s`, только прежние deprecation-warnings. `build/libs/slapmod-1.5.3.jar`: 1 495 017 байт, SHA-256 `EFAB7D793E5DC6E47B09007DF330F6E5FC62C60B66D37B92C695978D39B178D7`, 88 записей (46 классов, 19 ogg), `mods.toml` version `"1.5.3"`, без тестовых/временных классов.
 - Установлен `mods/slapmod-1.5.3.jar` (SHA-256 совпал), `mods/slapmod-1.5.2.jar` удалён; в `mods/` ровно один `slapmod-*.jar`; `mods/carrotmod-1.5.0.jar` не тронут (1 241 339 байт, SHA-256 `7B7E5FDDA6B9C009ECA14B63E8029103A32DE9848C3B978B954CEA4F347B7E81`).
 - Живой клиент не запускался; коммит локальный, push не выполнялся (до проверки и одобрения пользователя).
+- Позже 1.5.3 был запушен в `origin/main` (44398e8) после одобрения пользователя; `git ls-remote` подтвердил `44398e8 refs/heads/main`.
+
+## 2026-12-21: версия 1.5.4 - кинематика/камера/блокировка заряженных сцен только у атакующего (локально, не запушено)
+
+### Запрос пользователя
+- В локальной мультиплеерной игре при заряженном шлепке полноэкранная кинематика, захват камеры и невозможность двигаться должны быть только у атакующего игрока. Остальные игроки (включая цель) должны свободно двигаться и смотреть, слышать звук и видеть мировые эффекты.
+
+### Что изменено
+- `ExcaliburFx.getFocusWeight`, `getShakeAmp`, `getFovMultiplier`: при `!isLocalAttacker(Minecraft.getInstance())` возвращают `0`/`1` — камера, тряска и FOV сцены только у локального атакующего. `shouldOverrideHand`/`handleInput` уже были привязаны к локальному атакующему.
+- `SlimeFx.getFocusWeight`, `getShakeAmp`, `getFovMultiplier`: то же самое — только локальный атакующий; `shouldOverrideHand` уже был привязан к нему.
+- `ExcaliburOverlay.renderCinematic`: ранний выход, если `!ExcaliburFx.isLocalAttacker(mc)`; `SlimeOverlay.render`: ранний выход, если `!SlimeFx.isLocalAttacker(mc)`. Мировые рендеры (`ExcaliburRenderer`, `SlimeRenderer`) не менялись — видны всем.
+- `ChargedSlapManager`: `placeTarget` для `ServerPlayer` — no-op; в `start` блок фиксации/`stopRiding`/`setNoAi`/`setInvulnerable`/обнуления скорости выполняется только для не-игроков; `onLand` не поворачивает цель-игрока; `cleanup` не сбрасывает скорость/огонь у цели-игрока; `applyBeamDamage` не снимает `setInvulnerable` у цели-игрока; javadoc обновлён.
+- `SlimeManager` уже закреплял только атакующего, серверных изменений не потребовалось. `gradle.properties`: `mod_version=1.5.4`; `README.md`/`HANDOFF.md` обновлены.
+
+### Сборка и проверки
+- `gradlew.bat compileJava --no-daemon` → `BUILD SUCCESSFUL`; `gradlew.bat clean build --no-daemon` → `BUILD SUCCESSFUL in 20s`, только прежние deprecation-warnings.
+- `build/libs/slapmod-1.5.4.jar`: 1 495 080 байт, SHA-256 `A7BE1C45E0178F0FD37CEA21561705E0297873E52C11F9EFD53E94B6221D2192`, 88 записей, `mods.toml` version `"1.5.4"`.
+- Установлен `mods/slapmod-1.5.4.jar` (хэш совпал), `mods/slapmod-1.5.3.jar` удалён; в `mods/` ровно один `slapmod-*.jar`; `mods/carrotmod-1.5.0.jar` не тронут (1 241 339 байт, SHA-256 `7B7E5FDDA6B9C009ECA14B63E8029103A32DE9848C3B978B954CEA4F347B7E81`), `mods/tiktokphone-1.0.0.jar` не тронут.
+- В живом клиенте/LAN не проверялось; нужен тест пользователя с несколькими игроками. Коммит локальный, push не выполнялся.

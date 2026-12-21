@@ -141,6 +141,10 @@ public final class ExcaliburOverlay {
             return;
         }
         boolean localAttacker = ExcaliburFx.isLocalAttacker(mc);
+        if (!localAttacker) {
+            // Screen-space cinematic belongs strictly to the caster; others keep their HUD/view.
+            return;
+        }
 
         // 1) Edge glows / tint layers.
         renderVignettes(graphics, t, w, h);

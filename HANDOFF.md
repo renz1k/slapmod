@@ -1,6 +1,24 @@
 # Butt Slap (`slapmod`) — Статус и Handoff
 
-## Версия 1.5.3: Fate-стиль Excalibur Morgan (локально, НЕ запушено — ждёт проверки в игре)
+## Версия 1.5.4: заряженные сцены (Excalibur Morgan и Slime) — кинематика, камера и блокировка только у атакующего (локально, ждёт LAN-проверки)
+
+Проект мода: `slapmod-src/` (Forge 1.20.1-47.4.10, JDK 17 из `FreesmLauncher\java\java-runtime-gamma`).
+Собранный мод: `slapmod-src/build/libs/slapmod-1.5.4.jar` (1 495 080 байт, SHA-256 `A7BE1C45E0178F0FD37CEA21561705E0297873E52C11F9EFD53E94B6221D2192`), установлен в `mods/slapmod-1.5.4.jar` (хэш совпал), старый `mods/slapmod-1.5.3.jar` удалён; в `mods/` ровно один `slapmod-*.jar`. `mods/carrotmod-1.5.0.jar` не тронут (1 241 339 байт, SHA-256 `7B7E5FDDA6B9C009ECA14B63E8029103A32DE9848C3B978B954CEA4F347B7E81`), `mods/tiktokphone-1.0.0.jar` не тронут.
+Журнал работы агента: `slapmod-src/AGENT_LOG.md`.
+
+### Что изменилось в 1.5.4 (привязка заряженных сцен к атакующему; звук, протокол `"5"` и мировые VFX не менялись)
+- **Камера/FOV/тряска/оверлеи только у атакующего:** `ExcaliburFx.getFocusWeight/getShakeAmp/getFovMultiplier` и `SlimeFx.getFocusWeight/getShakeAmp/getFovMultiplier` возвращают нейтральные значения, если `isLocalAttacker(mc)` ложен; `ExcaliburOverlay.renderCinematic` и `SlimeOverlay.render` выходят для всех, кроме локального атакующего.
+- **Остальным игрокам остаются:** звук (`ExcaliburFx`/`SlimeFx` тики, треки, UI-звуки), мировые рендеры (`ExcaliburRenderer`, `SlimeRenderer`), частицы и анимация атакующего от третьего лица (`PlayerAnimBridge.playExcalibur`).
+- **Цель-игрок больше не обездвиживается в Excalibur-сцене:** `ChargedSlapManager` не трогает `ServerPlayer`-цель — `placeTarget` для неё no-op (не телепортирует и не поворачивает), `start` не вызывает `stopRiding`/`setNoAi`/`setInvulnerable`/обнуление скорости, `onLand` не меняет поворот, `cleanup` не сбрасывает скорость/огонь, `applyBeamDamage` не снимает invulnerable-флаг с игрока-цели. Для мобов поведение прежнее (фиксация, полёт, поворот, урон). Атакующий по-прежнему закрепляется сервером (`pinAttacker`) и получает кинематику.
+- **Slime:** серверная логика уже закрепляет только атакующего; клиентские камера/FOV/тряска/оверлей теперь тоже только у него. Остальные игроки (включая цель) свободно двигаются/смотрят и видят мировые VFX + слышат звук.
+- Версия: `gradle.properties` `mod_version=1.5.4`; `README.md` обновлён.
+
+### Проверка 1.5.4
+- `gradlew.bat compileJava --no-daemon` и `gradlew.bat clean build --no-daemon` → `BUILD SUCCESSFUL` (20 c), только прежние deprecation-warnings; `build/libs/slapmod-1.5.4.jar`: 1 495 080 байт, SHA-256 `A7BE1C45E0178F0FD37CEA21561705E0297873E52C11F9EFD53E94B6221D2192`, 88 записей (46 классов, 19 ogg), `mods.toml` version `"1.5.4"`, без тестовых/временных классов.
+- Установлен `mods/slapmod-1.5.4.jar`, удалён `mods/slapmod-1.5.3.jar`; проверено: в `mods/` один `slapmod-*.jar`, хэши `carrotmod-1.5.0.jar` и `tiktokphone-1.0.0.jar` прежние.
+- **В живом LAN-клиенте не проверялось** (агент игру не запускал): нужен тест с 2–3 игроками — атакующий заморожен и видит кинематику/камеру, цель и остальные свободно ходят/смотрят, слышат звук и видят мировые эффекты. Коммит локальный, **push не выполнялся** — не пушить до проверки/одобрения.
+
+## Версия 1.5.3 (запушена, коммит 44398e8): Fate-стиль Excalibur Morgan
 
 Проект мода: `slapmod-src/` (Forge 1.20.1-47.4.10, JDK 17 из `FreesmLauncher\java\java-runtime-gamma`).
 Собранный мод: `slapmod-src/build/libs/slapmod-1.5.3.jar` (1 495 017 байт, SHA-256 `EFAB7D793E5DC6E47B09007DF330F6E5FC62C60B66D37B92C695978D39B178D7`), установлен в `mods/slapmod-1.5.3.jar` (хэш совпал). Старый `mods/slapmod-1.5.2.jar` удалён после проверки замены; в `mods/` из slapmod остался только `slapmod-1.5.3.jar`. `mods/carrotmod-1.5.0.jar` не тронут (1 241 339 байт, SHA-256 `7B7E5FDDA6B9C009ECA14B63E8029103A32DE9848C3B978B954CEA4F347B7E81`). `mods/tiktokphone-1.0.0.jar` не тронут.
@@ -24,7 +42,7 @@
 - `gradlew.bat compileJava --no-daemon` — `BUILD SUCCESSFUL` (после исправления `smooth01` → существующий `smoothstep` в `ExcaliburFx`).
 - `gradlew.bat clean build --no-daemon` → `BUILD SUCCESSFUL in 19s`, только прежние deprecation-warnings (`ResourceLocation`, `FMLJavaModLoadingContext`, `SlapLogic`); jar `build/libs/slapmod-1.5.3.jar`: 1 495 017 байт, SHA-256 `EFAB7D793E5DC6E47B09007DF330F6E5FC62C60B66D37B92C695978D39B178D7`, 88 записей (46 классов, 19 ogg), `mods.toml` version `"1.5.3"`, тестовых/временных классов нет.
 - Установлен `mods/slapmod-1.5.3.jar` (хэш совпал), `mods/slapmod-1.5.2.jar` удалён; в `mods/` ровно один `slapmod-*.jar`, `carrotmod-1.5.0.jar` не тронут.
-- **В живом клиенте не проверялось** (агент не запускал игру): новый визуал/FPS/читаемость вспышек и тряски нужно оценить в игре. Коммит локальный, **push не выполнялся** — не пушить до проверки и одобрения пользователя.
+- **В живом клиенте не проверялось** (агент не запускал игру): новый визуал/FPS/читаемость вспышек и тряски нужно оценить в игре. Изначально коммит был локальным; позже по одобрению пользователя запушен в `origin/main` (44398e8).
 
 ## Версия 1.5.2 (предыдущая, запушена): задержка 0.5 с перед зарядкой, мгновенный обычный шлепок, Slime по точке без моба
 

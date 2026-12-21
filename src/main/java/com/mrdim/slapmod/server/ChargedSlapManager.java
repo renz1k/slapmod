@@ -40,11 +40,14 @@ import java.util.UUID;
 /**
  * Server-authoritative driver for the charged "Excalibur Alter" slap.
  *
- * <p>While a session runs the target is pinned facing away from the attacker (butt toward them),
+ * <p>While a session runs a mob target is pinned facing away from the attacker (butt toward them),
  * then launched along the attack direction: blocks in the way are smashed, fire is laid along the
  * path, the target lands far away with a crater/explosion, and finally cleanup restores the target.
- * All visuals/sound are derived by clients from the start packet plus {@link ExcaliburTimeline};
- * this class only edits the real world (target position, broken blocks, fire, light particle bursts).
+ * Player targets are never pinned, turned or teleported: only the caster is held in place, while
+ * every other player (including the target) keeps full movement/look control and sees the show as
+ * world-space VFX and audio. All visuals/sound are derived by clients from the start packet plus
+ * {@link ExcaliburTimeline}; this class only edits the real world (target position, broken blocks,
+ * fire, light particle bursts).
  */
 public final class ChargedSlapManager {
     /** Custom, non-persistent chunk ticket used to keep the landing area loaded during the show. */
@@ -273,15 +276,19 @@ public final class ChargedSlapManager {
         boolean wasNoAi = target instanceof Mob mob && mob.isNoAi();
         boolean wasInvulnerable = target.isInvulnerable();
 
-        if (target.isPassenger()) {
-            target.stopRiding();
+        // Only non-player targets are pinned/flown by the show; other players (including the
+        // target) keep full movement and look control.
+        if (!(target instanceof ServerPlayer)) {
+            if (target.isPassenger()) {
+                target.stopRiding();
+            }
+            if (target instanceof Mob mob) {
+                mob.setNoAi(true);
+            }
+            target.setInvulnerable(true);
+            target.setDeltaMovement(0.0D, 0.0D, 0.0D);
+            target.fallDistance = 0.0F;
         }
-        if (target instanceof Mob mob) {
-            mob.setNoAi(true);
-        }
-        target.setInvulnerable(true);
-        target.setDeltaMovement(0.0D, 0.0D, 0.0D);
-        target.fallDistance = 0.0F;
 
         Session session = new Session(
                 level, attacker, target,
@@ -405,7 +412,7 @@ public final class ChargedSlapManager {
 
     private static void cleanup(Session session, boolean restorePosition, boolean clearFire) {
         LivingEntity target = session.target;
-        if (target != null && !target.isRemoved()) {
+        if (target != null && !target.isRemoved() && !(target instanceof ServerPlayer)) {
             try {
                 if (target instanceof Mob mob) {
                     mob.setNoAi(session.wasNoAi);
@@ -442,17 +449,17 @@ public final class ChargedSlapManager {
 
     private static void placeTarget(Session session, double x, double y, double z, double unused) {
         LivingEntity target = session.target;
+        if (target instanceof ServerPlayer) {
+            // Player targets keep full movement/look control during the show; only the caster is pinned.
+            return;
+        }
         target.setDeltaMovement(0.0D, 0.0D, 0.0D);
         target.fallDistance = 0.0F;
         target.setYRot(session.awayYaw);
         target.setYHeadRot(session.awayYaw);
         target.setYBodyRot(session.awayYaw);
-        if (target instanceof ServerPlayer serverPlayer) {
-            serverPlayer.connection.teleport(x, y, z, session.awayYaw, 0.0F);
-        } else {
-            target.moveTo(x, y, z, session.awayYaw, 0.0F);
-            target.hurtMarked = true;
-        }
+        target.moveTo(x, y, z, session.awayYaw, 0.0F);
+        target.hurtMarked = true;
     }
 
     private static boolean isTargetAlive(Session session) {
@@ -590,9 +597,11 @@ public final class ChargedSlapManager {
         ServerLevel level = session.level;
         LivingEntity target = session.target;
         if (isTargetAlive(session)) {
-            target.setYRot(session.awayYaw);
-            target.setYHeadRot(session.awayYaw);
-            target.setYBodyRot(session.awayYaw);
+            if (!(target instanceof ServerPlayer)) {
+                target.setYRot(session.awayYaw);
+                target.setYHeadRot(session.awayYaw);
+                target.setYBodyRot(session.awayYaw);
+            }
             applyNonLethalDamage(target, 0.10F, MAX_DAMAGE_LANDING);
         }
 
@@ -832,8 +841,8 @@ public final class ChargedSlapManager {
             if (!isTarget && entity.isInvulnerable()) {
                 continue;
             }
-            if (isTarget) {
-                // The session pins targets invulnerable during flight; the beam itself must hurt them.
+            if (isTarget && !(entity instanceof ServerPlayer)) {
+                // The session pins mob targets invulnerable during flight; the beam itself must hurt them.
                 entity.setInvulnerable(false);
             }
             float dmg = Math.max(18.0F, entity.getMaxHealth() * 0.32F);
